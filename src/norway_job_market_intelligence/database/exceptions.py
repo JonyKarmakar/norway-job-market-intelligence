@@ -19,3 +19,7 @@ class SourceEventPersistenceError(DatabaseError):
 
 class CurrentAdvertisementPersistenceError(DatabaseError):
     """Raised when current NAV advertisement state cannot be maintained."""
+
+
+class FeedProgressPersistenceError(DatabaseError):
+    """Raised when NAV feed progress cannot be read or persisted safely."""

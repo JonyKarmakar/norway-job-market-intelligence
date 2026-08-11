@@ -22,9 +22,12 @@ The intended ingestion sequence is:
 4. Calculate the deterministic payload hash.
 5. Insert the immutable source event.
 6. Maintain the current advertisement state.
-7. Advance feed progress after the complete transaction succeeds.
+7. Save feed progress after the corresponding event and current-state work
+   succeeds.
+8. Let the caller commit the complete transaction.
 
-This milestone implements step 6.
+This milestone implements step 6. Step 7 is implemented separately in
+`docs/nav-feed-progress-repository.md`.
 
 ## Public operation
 
@@ -313,7 +316,6 @@ This milestone does not implement:
 - a verified secondary event-ordering value
 - automatic resolution of equal timestamps
 - automatic resolution of missing timestamps
-- feed-progress persistence
 - page orchestration
 - retries across pages
 - connection pooling

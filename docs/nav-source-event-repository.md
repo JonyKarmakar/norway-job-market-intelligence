@@ -32,14 +32,19 @@ Calculate the deterministic SHA-256 hash
 Insert the immutable source event
 ~~~
 
-The following steps remain future work:
+The subsequent persistence steps are implemented by separate repository
+boundaries:
 
 ~~~text
 Update job_advertisements_current
     |
     v
-Advance nav_feed_progress
+Save nav_feed_progress
 ~~~
+
+Current-state maintenance is documented in
+`docs/current-advertisement-repository.md`, and feed-progress persistence is
+documented in `docs/nav-feed-progress-repository.md`.
 
 ## Module responsibilities
 
@@ -238,8 +243,9 @@ It verifies:
 - safe persistence errors
 - absence of current-state and feed-progress SQL
 
-The complete non-PostgreSQL suite currently passes with 85 tests,
-including 18 focused current advertisement-state repository tests.
+The complete non-PostgreSQL suite currently passes with 98 tests,
+including 18 focused current advertisement-state tests and 13 focused
+feed-progress repository cases.
 
 ### Isolated PostgreSQL tests
 
@@ -259,11 +265,11 @@ The target:
 5. Runs only tests marked `postgres`.
 6. Removes the temporary database after success or failure.
 
-The shared PostgreSQL repository suite currently passes with 22 tests.
+The shared PostgreSQL repository suite currently passes with 33 tests.
 
 Ten tests remain focused on immutable source-event persistence. The additional
-tests verify current advertisement-state lifecycle, ordering and transaction
-behaviour.
+tests verify current advertisement-state lifecycle, feed-progress persistence,
+ordering, isolation and caller-owned transaction composition.
 
 The source-event integration tests verify:
 
@@ -292,13 +298,12 @@ This milestone does not implement:
 
 - complete live NAV ingestion
 - automatic extraction of source identifiers from feed items
-- feed-progress updates
 - pagination loops
 - retry orchestration
 - connection pooling
 - Prefect flows
 - database roles that physically prohibit event updates
 
-Current advertisement-state maintenance is now implemented as a separate
-repository boundary. The two repositories remain persistence components rather
-than a complete ingestion pipeline.
+Current advertisement-state maintenance and feed-progress persistence are
+implemented as separate repository boundaries. The three repositories remain
+persistence components rather than a complete ingestion pipeline.

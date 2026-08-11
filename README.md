@@ -102,20 +102,20 @@ The first version intentionally excludes:
 
 ## Current status
 
-**NAV current advertisement-state repository boundary**
+**NAV feed-progress repository boundary**
 
 The project now includes a typed NAV feed client, privacy minimisation,
-canonical SHA-256 hashing, immutable source-event persistence and tested
-current advertisement-state maintenance.
+canonical SHA-256 hashing, immutable source-event persistence, current
+advertisement-state maintenance and resumable feed-progress persistence.
 
-The PostgreSQL repositories use parameterised Psycopg SQL, JSONB adaptation and
-caller-owned transactions. Source events remain immutable, while current state
-changes only when a candidate event is demonstrably newer. Equal or missing
-source timestamps leave the existing current state unchanged because no
-verified secondary ordering value is currently available.
+The PostgreSQL repositories use parameterised Psycopg SQL and caller-owned
+transactions. Source events remain immutable, current state changes only when a
+candidate event is demonstrably newer, and feed progress is stored as an
+explicit caller-supplied checkpoint.
 
-Feed-progress persistence, page orchestration and live NAV ingestion remain
-future work.
+The three repository boundaries can participate in one caller-owned transaction,
+and combined rollback is verified against PostgreSQL. Page orchestration,
+pagination, retries and live NAV ingestion remain future work.
 
 ## Local setup
 
@@ -181,8 +181,8 @@ make db-repository-test
 ```
 
 This creates an isolated temporary database, applies the migration, runs the
-source-event and current advertisement-state PostgreSQL tests, and removes the
-temporary database afterward.
+source-event, current advertisement-state and feed-progress PostgreSQL tests,
+and removes the temporary database afterward.
 
 ### 9. Stop PostgreSQL
 
@@ -234,6 +234,7 @@ git push -u origin feature/nav-feed-client-foundation
 - [NAV feed client foundation](docs/nav-feed-client.md)
 - [NAV source-event repository boundary](docs/nav-source-event-repository.md)
 - [Current advertisement-state repository](docs/current-advertisement-repository.md)
+- [NAV feed-progress repository](docs/nav-feed-progress-repository.md)
 - [Initial NAV ingestion data model](docs/data-model-v0.md)
 - [Architecture decisions](docs/decisions.md)
 - [Development roadmap](docs/roadmap.md)

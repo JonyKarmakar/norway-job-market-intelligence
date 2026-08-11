@@ -29,7 +29,6 @@ The current foundation does not implement:
 - complete pagination loops
 - scheduled polling
 - retry policies across feed pages
-- feed-progress updates
 - Prefect orchestration
 - live NAV ingestion
 - dbt transformations
@@ -300,13 +299,17 @@ The intended end-to-end ingestion order is:
 5. Calculate its deterministic hash.
 6. Insert the immutable source event.
 7. Update the current advertisement state.
-8. Advance feed progress only after successful processing.
+8. Persist feed progress after the corresponding processing succeeds.
 
-The project now completes steps 1 through 7.
+The project now has isolated components supporting steps 1 through 8.
 
 Source-event persistence is documented in
 `docs/nav-source-event-repository.md`. Current advertisement-state maintenance
-is documented in `docs/current-advertisement-repository.md`.
+is documented in `docs/current-advertisement-repository.md`. Feed-progress
+persistence is documented in `docs/nav-feed-progress-repository.md`.
 
-Feed-progress advancement remains a future repository and orchestration
-milestone.
+The feed-progress repository does not decide that processing succeeded. A
+future ingestion service must coordinate the repositories, decide when a
+checkpoint is safe to save, and commit the complete transaction.
+
+Pagination and retry orchestration also remain future work.

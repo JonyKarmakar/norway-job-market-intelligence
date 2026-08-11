@@ -367,7 +367,8 @@ Consider a fictional NAV advertisement with source identifier
 4. A current-state row is created in `job_advertisements_current`.
 5. `first_seen_at` and `last_seen_at` are set to the observation time.
 6. `latest_event_id` references the first historical event.
-7. Feed progress advances only after the transaction succeeds.
+7. Feed progress is saved after event and current-state processing succeeds
+   and before the caller commits the same transaction.
 
 At this point:
 

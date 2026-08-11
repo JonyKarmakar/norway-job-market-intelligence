@@ -339,7 +339,87 @@ framework.
 - The composite foreign key continues to enforce event ownership.
 - Source-event insertion and current-state maintenance can be rolled back
   together by the caller.
-- Feed-progress persistence remains a later repository and orchestration
-  milestone.
+- Feed-progress persistence is implemented through a separate repository
+  boundary; page-level orchestration remains a later milestone.
 - The ordering policy must be reviewed when the live NAV event contract provides
   stronger chronological evidence.
+
+## ADR-011 — Treat feed progress as an opaque caller-supplied checkpoint
+
+### Status
+
+Accepted
+
+### Decision
+
+The `nav_feed_progress` repository will store operational polling checkpoints
+supplied by a future ingestion caller.
+
+The persistence boundary will expose separate read and save operations.
+
+Missing progress will be represented as an expected not-found result rather
+than as a database error.
+
+For writes, the repository will return:
+
+- `CREATED` when the feed has no stored checkpoint
+- `UPDATED` when persisted checkpoint values change
+- `UNCHANGED` when the supplied checkpoint is identical to the stored state
+
+An unchanged save will not issue an update and therefore will not advance
+`updated_at`.
+
+When a row already exists, the repository will lock it with
+`SELECT ... FOR UPDATE` before comparing and potentially updating the
+checkpoint.
+
+`next_url`, `etag` and `last_modified` will remain opaque nullable values at
+the repository boundary. The repository will not decide whether a URL is safe
+to request or interpret HTTP conditional-request semantics.
+
+No repository-level monotonicity rule will currently be imposed on
+`last_successful_poll_at` or `last_event_source_time`.
+
+The repository will receive an existing Psycopg connection and will not
+commit, roll back or close it.
+
+### Reason
+
+Feed progress is persistence state, not evidence that HTTP or vacancy
+processing succeeded.
+
+Only a higher-level ingestion caller can know whether all processing
+represented by a checkpoint completed successfully.
+
+Keeping HTTP interpretation outside the repository preserves the existing
+separation between request safety, persistence and orchestration.
+
+Avoiding an unnecessary write for an identical checkpoint keeps `updated_at`
+meaningful as the time persisted checkpoint values actually changed.
+
+The verified source contract does not yet establish sufficient chronology or
+recovery semantics to justify rejecting earlier timestamp values inside the
+persistence boundary.
+
+Caller-owned transaction control allows source-event insertion, current-state
+maintenance and progress persistence to be committed or rolled back as one
+atomic unit.
+
+### Consequences
+
+- A configured feed can have no stored progress without this being an error.
+- The first checkpoint creates one row keyed by `feed_name`.
+- Later changed checkpoints update the existing row.
+- Repeated identical checkpoints are idempotent and preserve `updated_at`.
+- Concurrent save operations for the same feed use row-level locking during
+  the compare-and-update path.
+- `next_url` storage does not authorize that URL for an authenticated request.
+- `ETag` and `Last-Modified` remain opaque persistence values.
+- Nullable progress values remain valid according to the existing schema.
+- Timestamp progression policy remains the responsibility of later ingestion
+  semantics until stronger source evidence is available.
+- The caller owns commit, rollback and connection closure.
+- Source-event, current-state and progress persistence can participate in one
+  caller-owned transaction.
+- Pagination, retries, automatic polling and orchestration remain separate
+  future concerns.

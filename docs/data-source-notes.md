@@ -408,21 +408,25 @@ The current-state table must retain whether the advertisement is active or inact
 
 ### Feed progress
 
-A metadata table should retain enough information to resume polling safely.
+`nav_feed_progress` stores one resumable operational checkpoint per configured
+feed.
 
-Potential fields include:
+The implemented schema contains:
 
-- Feed-page identifier
-- Feed-page URL
-- `ETag`
-- `Last-Modified`
-- First poll time
-- Last poll time
-- Last successful pipeline run
-- Last HTTP status
-- Consecutive failure count
+- `feed_name`
+- `next_url`
+- `etag`
+- `last_modified`
+- `last_successful_poll_at`
+- `last_event_source_time`
+- `updated_at`
 
-The final schema will be designed during Day 3.
+The repository persists these values without interpreting HTTP semantics.
+`next_url`, `ETag` and `Last-Modified` remain opaque at the persistence
+boundary.
+
+Polling-run history, retry history, HTTP status history and consecutive failure
+counts are not part of the current schema.
 
 ## Source-contract summary
 

@@ -1,4 +1,4 @@
-.PHONY: install install-dev lock-dependencies dependency-check lint format format-check type-check test quality db-up db-down db-reset sql-analysis db-schema-test db-repository-test
+.PHONY: install install-dev lock-dependencies dependency-check lint format format-check type-check test quality db-up db-down db-reset sql-analysis db-schema-test db-repository-test ingestion-slice-demo
 
 install: install-dev
 
@@ -66,3 +66,17 @@ db-repository-test: db-up
 	docker compose exec -T db psql -v ON_ERROR_STOP=1 -U "$$db_user" -d "$$test_db" < sql/migrations/001_create_nav_ingestion_schema.sql; \
 	DATABASE_URL="postgresql://$$db_user:$$db_password@$$db_host:$$db_port/$$test_db" \
 		python -m pytest -m postgres tests/integration -q
+
+ingestion-slice-demo: db-up
+	@set -eu; \
+	demo_db="norway_jobs_ingestion_slice_demo"; \
+	db_user="$$(docker compose exec -T db printenv POSTGRES_USER | tr -d '\r')"; \
+	db_password="$$(docker compose exec -T db printenv POSTGRES_PASSWORD | tr -d '\r')"; \
+	db_host="localhost"; \
+	db_port="$$(docker compose port db 5432 | tail -n 1 | awk -F: '{print $$NF}')"; \
+	docker compose exec -T db dropdb -U "$$db_user" --if-exists --force "$$demo_db"; \
+	trap 'docker compose exec -T db dropdb -U "$$db_user" --if-exists --force "$$demo_db" >/dev/null' EXIT; \
+	docker compose exec -T db createdb -U "$$db_user" "$$demo_db"; \
+	docker compose exec -T db psql -v ON_ERROR_STOP=1 -U "$$db_user" -d "$$demo_db" < sql/migrations/001_create_nav_ingestion_schema.sql; \
+	DATABASE_URL="postgresql://$$db_user:$$db_password@$$db_host:$$db_port/$$demo_db" \
+		python -m norway_job_market_intelligence.development
